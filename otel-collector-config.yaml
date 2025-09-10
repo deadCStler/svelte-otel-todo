@@ -1,0 +1,45 @@
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+  filter/healthcheck:
+    spans:
+      exclude:
+        match_type: regexp
+        attributes:
+          - key: http.target
+            value: ^/health$
+
+exporters:
+  debug:
+    verbosity: detailed
+  otlp:
+    endpoint: "https://ingest.in.signoz.cloud:443"
+    headers:
+      signoz-ingestion-key: ""
+    tls:
+      insecure: false
+    compression: gzip
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [filter/healthcheck, batch]
+      exporters: [debug, otlp]
+
+    metrics: # Add metrics pipeline
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [debug, otlp]
+
+    logs: # Add logs pipeline
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [debug, otlp]
